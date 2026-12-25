@@ -15,13 +15,11 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.samples.petclinic.model.Pagination;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -95,9 +93,10 @@ class OwnerController {
 	public String processFindForm(@RequestParam(defaultValue = "1") int page, Owner owner, BindingResult result,
 			Model model, RedirectAttributes redirectAttributes) {
 		String lastName = normalizeLastName(owner.getLastName());
-		Page<Owner> ownersResults = findPaginatedForOwnersLastName(page, lastName);
+		Page<Owner> ownersResults = this.owners.findByLastNameStartingWith(lastName, Pagination.requestFor(page));
+		Pagination pagination = new Pagination(page, ownersResults);
 
-		if (isPageOutOfRange(page, ownersResults)) {
+		if (pagination.isOutOfRange()) {
 			return redirectToFirstPage(lastName, redirectAttributes);
 		}
 
@@ -110,16 +109,13 @@ class OwnerController {
 		}
 
 		model.addAttribute("lastName", lastName);
-		return addPaginationModel(page, model, ownersResults);
+		model.addAttribute("pagination", pagination);
+		model.addAttribute("listOwners", ownersResults.getContent());
+		return "owners/ownersList";
 	}
 
 	private String normalizeLastName(String lastName) {
 		return lastName == null ? "" : lastName.strip();
-	}
-
-	private boolean isPageOutOfRange(int page, Page<Owner> results) {
-		// Page 1 must remain valid when there are no matches.
-		return page < 1 || page > Math.max(results.getTotalPages(), 1);
 	}
 
 	private String redirectToFirstPage(String lastName, RedirectAttributes redirectAttributes) {
@@ -137,22 +133,6 @@ class OwnerController {
 
 	private String redirectToOwner(Owner owner) {
 		return "redirect:/owners/" + owner.getId();
-	}
-
-	private String addPaginationModel(int page, Model model, Page<Owner> paginated) {
-		List<Owner> listOwners = paginated.getContent();
-		model.addAttribute("currentPage", page);
-		model.addAttribute("totalPages", paginated.getTotalPages());
-		model.addAttribute("totalItems", paginated.getTotalElements());
-		model.addAttribute("listOwners", listOwners);
-		return "owners/ownersList";
-	}
-
-	private Page<Owner> findPaginatedForOwnersLastName(int page, String lastname) {
-		int pageSize = 5;
-		int validatedPage = Math.max(page, 1);
-		Pageable pageable = PageRequest.of(validatedPage - 1, pageSize);
-		return owners.findByLastNameStartingWith(lastname, pageable);
 	}
 
 	@GetMapping("/owners/{ownerId}/edit")

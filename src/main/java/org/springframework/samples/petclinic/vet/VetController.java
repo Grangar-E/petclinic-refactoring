@@ -15,11 +15,8 @@
  */
 package org.springframework.samples.petclinic.vet;
 
-import java.util.List;
-
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.samples.petclinic.model.Pagination;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,28 +42,15 @@ class VetController {
 	@GetMapping("/vets.html")
 	public String showVetList(@RequestParam(defaultValue = "1") int page, Model model,
 			RedirectAttributes redirectAttributes) {
-		Page<Vet> paginated = findPaginated(page);
-		if (page < 1 || page > Math.max(paginated.getTotalPages(), 1)) {
+		Page<Vet> paginated = this.vetRepository.findAll(Pagination.requestFor(page));
+		Pagination pagination = new Pagination(page, paginated);
+		if (pagination.isOutOfRange()) {
 			redirectAttributes.addAttribute("page", 1);
 			return "redirect:/vets.html";
 		}
-		return addPaginationModel(page, paginated, model);
-	}
-
-	private String addPaginationModel(int page, Page<Vet> paginated, Model model) {
-		List<Vet> listVets = paginated.getContent();
-		model.addAttribute("currentPage", page);
-		model.addAttribute("totalPages", paginated.getTotalPages());
-		model.addAttribute("totalItems", paginated.getTotalElements());
-		model.addAttribute("listVets", listVets);
+		model.addAttribute("pagination", pagination);
+		model.addAttribute("listVets", paginated.getContent());
 		return "vets/vetList";
-	}
-
-	private Page<Vet> findPaginated(int page) {
-		int pageSize = 5;
-		int safePage = Math.max(page, 1);
-		Pageable pageable = PageRequest.of(safePage - 1, pageSize);
-		return vetRepository.findAll(pageable);
 	}
 
 	@GetMapping({ "/vets" })
