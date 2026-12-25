@@ -74,6 +74,12 @@ public class Pet extends NamedEntity {
 		this.type = type;
 	}
 
+	void updateDetailsFrom(Pet source) {
+		setName(source.getName());
+		setBirthDate(source.getBirthDate());
+		setType(source.getType());
+	}
+
 	public Collection<Visit> getVisits() {
 		return this.visits;
 	}
