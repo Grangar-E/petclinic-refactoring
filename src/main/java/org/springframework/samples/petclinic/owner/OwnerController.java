@@ -94,40 +94,49 @@ class OwnerController {
 	@GetMapping("/owners")
 	public String processFindForm(@RequestParam(defaultValue = "1") int page, Owner owner, BindingResult result,
 			Model model, RedirectAttributes redirectAttributes) {
-		// allow parameterless GET request for /owners to return all records
-		String lastName = owner.getLastName();
-		if (lastName == null) {
-			lastName = ""; // empty string signifies broadest possible search
-		}
-		else {
-			lastName = lastName.strip();
-		}
-
-		// find owners by last name
+		String lastName = normalizeLastName(owner.getLastName());
 		Page<Owner> ownersResults = findPaginatedForOwnersLastName(page, lastName);
-		if (page < 1 || page > Math.max(ownersResults.getTotalPages(), 1)) {
-			redirectAttributes.addAttribute("page", 1);
-			if (!lastName.isEmpty()) {
-				redirectAttributes.addAttribute("lastName", lastName);
-			}
-			return "redirect:/owners";
+
+		if (isPageOutOfRange(page, ownersResults)) {
+			return redirectToFirstPage(lastName, redirectAttributes);
 		}
 
 		if (ownersResults.isEmpty()) {
-			// no owners found
-			result.rejectValue("lastName", "notFound", "not found");
-			return "owners/findOwners";
+			return showNoMatches(result);
 		}
 
 		if (ownersResults.getTotalElements() == 1) {
-			// 1 owner found
-			owner = ownersResults.iterator().next();
-			return "redirect:/owners/" + owner.getId();
+			return redirectToOwner(ownersResults.iterator().next());
 		}
 
-		// multiple owners found
 		model.addAttribute("lastName", lastName);
 		return addPaginationModel(page, model, ownersResults);
+	}
+
+	private String normalizeLastName(String lastName) {
+		return lastName == null ? "" : lastName.strip();
+	}
+
+	private boolean isPageOutOfRange(int page, Page<Owner> results) {
+		// Page 1 must remain valid when there are no matches.
+		return page < 1 || page > Math.max(results.getTotalPages(), 1);
+	}
+
+	private String redirectToFirstPage(String lastName, RedirectAttributes redirectAttributes) {
+		redirectAttributes.addAttribute("page", 1);
+		if (!lastName.isEmpty()) {
+			redirectAttributes.addAttribute("lastName", lastName);
+		}
+		return "redirect:/owners";
+	}
+
+	private String showNoMatches(BindingResult result) {
+		result.rejectValue("lastName", "notFound", "not found");
+		return "owners/findOwners";
+	}
+
+	private String redirectToOwner(Owner owner) {
+		return "redirect:/owners/" + owner.getId();
 	}
 
 	private String addPaginationModel(int page, Model model, Page<Owner> paginated) {
