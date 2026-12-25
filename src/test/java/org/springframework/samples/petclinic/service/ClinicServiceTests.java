@@ -36,6 +36,7 @@ import org.springframework.samples.petclinic.owner.OwnerRepository;
 import org.springframework.samples.petclinic.owner.Pet;
 import org.springframework.samples.petclinic.owner.PetType;
 import org.springframework.samples.petclinic.owner.PetTypeRepository;
+import org.springframework.samples.petclinic.owner.PhoneNumber;
 import org.springframework.samples.petclinic.owner.Visit;
 import org.springframework.samples.petclinic.vet.Vet;
 import org.springframework.samples.petclinic.vet.VetRepository;
@@ -117,7 +118,7 @@ class ClinicServiceTests {
 		owner.setLastName("Schultz");
 		owner.setAddress("4, Evans Street");
 		owner.setCity("Wollongong");
-		owner.setTelephone("4444444444");
+		owner.setTelephone(new PhoneNumber("4444444444"));
 		this.owners.save(owner);
 		assertThat(owner.getId()).isNotZero();
 
