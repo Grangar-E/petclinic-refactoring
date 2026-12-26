@@ -44,7 +44,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * @author Wick Dynex
  */
 @Controller
-@RequestMapping("/owners/{ownerId}")
+@RequestMapping(OwnerRoutes.DETAILS)
 class PetController {
 
 	private static final String VIEWS_PETS_CREATE_OR_UPDATE_FORM = "pets/createOrUpdatePetForm";
@@ -122,7 +122,7 @@ class PetController {
 			return handleSaveFailure(ex, result);
 		}
 		redirectAttributes.addFlashAttribute("message", "New Pet has been Added");
-		return "redirect:/owners/{ownerId}";
+		return OwnerRoutes.REDIRECT_TO_DETAILS;
 	}
 
 	@GetMapping("/pets/{petId}/edit")
@@ -151,7 +151,7 @@ class PetController {
 			return handleSaveFailure(ex, result);
 		}
 		redirectAttributes.addFlashAttribute("message", "Pet details has been edited");
-		return "redirect:/owners/{ownerId}";
+		return OwnerRoutes.REDIRECT_TO_DETAILS;
 	}
 
 	/**

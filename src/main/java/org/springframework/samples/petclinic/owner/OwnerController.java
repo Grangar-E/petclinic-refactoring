@@ -77,7 +77,7 @@ class OwnerController {
 
 		this.owners.save(owner);
 		redirectAttributes.addFlashAttribute("message", "New Owner Created");
-		return "redirect:/owners/" + owner.getId();
+		return OwnerRoutes.redirectToOwner(owner.getId());
 	}
 
 	@GetMapping("/owners/find")
@@ -101,7 +101,7 @@ class OwnerController {
 		}
 
 		if (ownersResults.getTotalElements() == 1) {
-			return redirectToOwner(ownersResults.iterator().next());
+			return OwnerRoutes.redirectToOwner(ownersResults.iterator().next().getId());
 		}
 
 		model.addAttribute("lastName", lastName);
@@ -127,16 +127,12 @@ class OwnerController {
 		return "owners/findOwners";
 	}
 
-	private String redirectToOwner(Owner owner) {
-		return "redirect:/owners/" + owner.getId();
-	}
-
-	@GetMapping("/owners/{ownerId}/edit")
+	@GetMapping(OwnerRoutes.EDIT)
 	public String initUpdateOwnerForm() {
 		return VIEWS_OWNER_CREATE_OR_UPDATE_FORM;
 	}
 
-	@PostMapping("/owners/{ownerId}/edit")
+	@PostMapping(OwnerRoutes.EDIT)
 	public String processUpdateOwnerForm(@Valid Owner owner, BindingResult result, @PathVariable("ownerId") int ownerId,
 			RedirectAttributes redirectAttributes) {
 		if (result.hasErrors()) {
@@ -147,21 +143,21 @@ class OwnerController {
 		if (!Objects.equals(owner.getId(), ownerId)) {
 			result.rejectValue("id", "mismatch", "The owner ID in the form does not match the URL.");
 			redirectAttributes.addFlashAttribute("error", "Owner ID mismatch. Please try again.");
-			return "redirect:/owners/{ownerId}/edit";
+			return OwnerRoutes.REDIRECT_TO_EDIT;
 		}
 
 		owner.setId(ownerId);
 		this.owners.save(owner);
 		redirectAttributes.addFlashAttribute("message", "Owner Values Updated");
-		return "redirect:/owners/{ownerId}";
+		return OwnerRoutes.REDIRECT_TO_DETAILS;
 	}
 
 	/**
 	 * Custom handler for displaying an owner.
 	 * @param ownerId the ID of the owner to display
-	 * @return a ModelMap with the model attributes for the view
+	 * @return the owner details view with the requested owner in its model
 	 */
-	@GetMapping("/owners/{ownerId}")
+	@GetMapping(OwnerRoutes.DETAILS)
 	public ModelAndView showOwner(@PathVariable("ownerId") int ownerId) {
 		ModelAndView mav = new ModelAndView("owners/ownerDetails");
 		Owner owner = OwnerLookup.required(this.owners, ownerId);
