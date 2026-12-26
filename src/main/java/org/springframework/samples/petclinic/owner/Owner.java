@@ -17,7 +17,6 @@ package org.springframework.samples.petclinic.owner;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import org.springframework.core.style.ToStringCreator;
 import org.springframework.samples.petclinic.model.Person;
@@ -105,10 +104,8 @@ public class Owner extends Person {
 		if (getPets().contains(pet)) {
 			return;
 		}
-		for (Pet existingPet : getPets()) {
-			if (!existingPet.isNew() && !pet.isNew() && Objects.equals(existingPet.getId(), pet.getId())) {
-				return;
-			}
+		if (!pet.isNew() && getPet(pet.getId()) != null) {
+			return;
 		}
 		getPets().add(pet);
 	}
@@ -129,11 +126,8 @@ public class Owner extends Person {
 	 */
 	public Pet getPet(Integer id) {
 		for (Pet pet : getPets()) {
-			if (!pet.isNew()) {
-				Integer compId = pet.getId();
-				if (Objects.equals(compId, id)) {
-					return pet;
-				}
+			if (pet.hasId(id)) {
+				return pet;
 			}
 		}
 		return null;

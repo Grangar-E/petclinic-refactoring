@@ -74,6 +74,10 @@ public class Pet extends NamedEntity {
 		this.type = type;
 	}
 
+	boolean hasId(Integer id) {
+		return !isNew() && getId().equals(id);
+	}
+
 	boolean matchesNameSearch(String name, boolean ignoreNew) {
 		if (ignoreNew && isNew()) {
 			return false;
