@@ -49,6 +49,8 @@ class PetController {
 
 	private static final String VIEWS_PETS_CREATE_OR_UPDATE_FORM = "pets/createOrUpdatePetForm";
 
+	private static final String PET_NAME_UNIQUE_CONSTRAINT = "unique_owner_pet_name";
+
 	private final OwnerRepository owners;
 
 	private final PetTypeRepository types;
@@ -102,8 +104,8 @@ class PetController {
 	public String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,
 			RedirectAttributes redirectAttributes) {
 
-		if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {
-			result.rejectValue("name", "duplicate", "already exists");
+		if (isNameTakenOnCreation(owner, pet)) {
+			rejectDuplicateName(result);
 		}
 
 		validateBirthDate(pet, result);
@@ -117,11 +119,7 @@ class PetController {
 			this.owners.saveAndFlush(owner);
 		}
 		catch (DataIntegrityViolationException ex) {
-			if (!isDuplicatePetNameViolation(ex)) {
-				throw ex;
-			}
-			result.rejectValue("name", "duplicate", "already exists");
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return handleSaveFailure(ex, result);
 		}
 		redirectAttributes.addFlashAttribute("message", "New Pet has been Added");
 		return "redirect:/owners/{ownerId}";
@@ -136,14 +134,8 @@ class PetController {
 	public String processUpdateForm(Owner owner, @Valid Pet pet, BindingResult result,
 			RedirectAttributes redirectAttributes) {
 
-		String petName = pet.getName();
-
-		// checking if the pet name already exists for the owner
-		if (StringUtils.hasText(petName)) {
-			Pet existingPet = owner.getPet(petName, false);
-			if (existingPet != null && !Objects.equals(existingPet.getId(), pet.getId())) {
-				result.rejectValue("name", "duplicate", "already exists");
-			}
+		if (isNameTakenByAnotherPet(owner, pet)) {
+			rejectDuplicateName(result);
 		}
 
 		validateBirthDate(pet, result);
@@ -156,11 +148,7 @@ class PetController {
 			updatePetDetails(owner, pet);
 		}
 		catch (DataIntegrityViolationException ex) {
-			if (!isDuplicatePetNameViolation(ex)) {
-				throw ex;
-			}
-			result.rejectValue("name", "duplicate", "already exists");
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return handleSaveFailure(ex, result);
 		}
 		redirectAttributes.addFlashAttribute("message", "Pet details has been edited");
 		return "redirect:/owners/{ownerId}";
@@ -191,9 +179,35 @@ class PetController {
 		}
 	}
 
+	private boolean isNameTakenOnCreation(Owner owner, Pet pet) {
+		String name = pet.getName();
+		return StringUtils.hasText(name) && pet.isNew() && owner.getPet(name, true) != null;
+	}
+
+	private boolean isNameTakenByAnotherPet(Owner owner, Pet pet) {
+		String name = pet.getName();
+		if (!StringUtils.hasText(name)) {
+			return false;
+		}
+		Pet existingPet = owner.getPet(name, false);
+		return existingPet != null && !Objects.equals(existingPet.getId(), pet.getId());
+	}
+
+	private void rejectDuplicateName(BindingResult result) {
+		result.rejectValue("name", "duplicate", "already exists");
+	}
+
+	private String handleSaveFailure(DataIntegrityViolationException ex, BindingResult result) {
+		if (!isDuplicatePetNameViolation(ex)) {
+			throw ex;
+		}
+		rejectDuplicateName(result);
+		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+	}
+
 	private boolean isDuplicatePetNameViolation(DataIntegrityViolationException ex) {
 		String message = ex.getMessage();
-		return message != null && message.toLowerCase().contains("unique_owner_pet_name");
+		return message != null && message.toLowerCase().contains(PET_NAME_UNIQUE_CONSTRAINT);
 	}
 
 }
