@@ -25,6 +25,7 @@ import org.springframework.util.Assert;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -49,15 +50,8 @@ import jakarta.validation.constraints.Size;
 @Table(name = "owners")
 public class Owner extends Person {
 
-	@Column
-	@NotBlank
-	@Size(max = 255)
-	private String address;
-
-	@Column
-	@NotBlank
-	@Size(max = 80)
-	private String city;
+	@Embedded
+	private OwnerAddress residence;
 
 	@Column
 	@NotNull
@@ -69,20 +63,28 @@ public class Owner extends Person {
 	@OrderBy("name")
 	private final List<Pet> pets = new ArrayList<>();
 
+	private OwnerAddress currentAddress() {
+		return this.residence != null ? this.residence : new OwnerAddress(null, null);
+	}
+
+	@NotBlank
+	@Size(max = 255)
 	public String getAddress() {
-		return this.address;
+		return currentAddress().street();
 	}
 
 	public void setAddress(String address) {
-		this.address = address;
+		this.residence = currentAddress().withStreet(address);
 	}
 
+	@NotBlank
+	@Size(max = 80)
 	public String getCity() {
-		return this.city;
+		return currentAddress().city();
 	}
 
 	public void setCity(String city) {
-		this.city = city;
+		this.residence = currentAddress().withCity(city);
 	}
 
 	public PhoneNumber getTelephone() {
@@ -154,8 +156,8 @@ public class Owner extends Person {
 			.append("new", this.isNew())
 			.append("lastName", this.getLastName())
 			.append("firstName", this.getFirstName())
-			.append("address", this.address)
-			.append("city", this.city)
+			.append("address", getAddress())
+			.append("city", getCity())
 			.append("telephone", this.telephone)
 			.toString();
 	}
