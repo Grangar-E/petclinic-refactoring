@@ -74,6 +74,14 @@ public class Pet extends NamedEntity {
 		this.type = type;
 	}
 
+	boolean matchesNameSearch(String name, boolean ignoreNew) {
+		if (ignoreNew && isNew()) {
+			return false;
+		}
+		String petName = getName();
+		return petName != null && petName.equalsIgnoreCase(name);
+	}
+
 	void updateDetailsFrom(Pet source) {
 		setName(source.getName());
 		setBirthDate(source.getBirthDate());
