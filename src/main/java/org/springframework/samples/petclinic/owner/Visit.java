@@ -36,6 +36,8 @@ import jakarta.validation.constraints.Size;
 @Table(name = "visits")
 public class Visit extends BaseEntity {
 
+	private static final int MIN_ADVANCE_DAYS = 1;
+
 	@Column(name = "visit_date")
 	@DateTimeFormat(pattern = "yyyy-MM-dd")
 	private LocalDate date;
@@ -45,10 +47,18 @@ public class Visit extends BaseEntity {
 	private String description;
 
 	/**
-	 * Creates a new instance of Visit for tomorrow
+	 * Creates a visit for the earliest available date.
 	 */
 	public Visit() {
-		this.date = LocalDate.now().plusDays(1);
+		this.date = earliestBookingDate();
+	}
+
+	static LocalDate earliestBookingDate() {
+		return LocalDate.now().plusDays(MIN_ADVANCE_DAYS);
+	}
+
+	boolean isBookedTooEarly() {
+		return this.date != null && this.date.isBefore(earliestBookingDate());
 	}
 
 	public LocalDate getDate() {
