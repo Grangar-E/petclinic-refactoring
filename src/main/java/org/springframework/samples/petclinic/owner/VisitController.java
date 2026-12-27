@@ -53,22 +53,17 @@ class VisitController {
 	}
 
 	/**
-	 * Called before each and every @RequestMapping annotated method. 2 goals: - Make sure
-	 * we always have fresh data - Since we do not use the session scope, make sure that
-	 * Pet object always has an id (Even though id is not part of the form fields)
-	 * @param petId
-	 * @return Pet
+	 * Prepares the owner and pet for the form and creates a visit for that pet.
+	 * @param ownerId the owner from the request path
+	 * @param petId the pet that must belong to the owner
+	 * @param model the form model receiving the owner and pet
+	 * @return the new visit bound to the form
 	 */
 	@ModelAttribute("visit")
-	public Visit loadPetWithVisit(@PathVariable("ownerId") int ownerId, @PathVariable("petId") int petId,
+	public Visit createVisitForForm(@PathVariable("ownerId") int ownerId, @PathVariable("petId") int petId,
 			Map<String, Object> model) {
 		Owner owner = OwnerLookup.required(this.owners, ownerId);
-
-		Pet pet = owner.getPet(petId);
-		if (pet == null) {
-			throw new IllegalArgumentException(
-					"Pet with id " + petId + " not found for owner with id " + ownerId + ".");
-		}
+		Pet pet = requirePet(owner, ownerId, petId);
 		model.put("pet", pet);
 		model.put("owner", owner);
 
@@ -77,20 +72,25 @@ class VisitController {
 		return visit;
 	}
 
+	private Pet requirePet(Owner owner, int ownerId, int petId) {
+		Pet pet = owner.getPet(petId);
+		if (pet == null) {
+			throw new IllegalArgumentException(
+					"Pet with id " + petId + " not found for owner with id " + ownerId + ".");
+		}
+		return pet;
+	}
+
 	@ModelAttribute("minVisitDate")
 	public LocalDate minVisitDate() {
 		return Visit.earliestBookingDate();
 	}
 
-	// Spring MVC calls method loadPetWithVisit(...) before initNewVisitForm is
-	// called
 	@GetMapping(OwnerRoutes.NEW_VISIT)
 	public String initNewVisitForm() {
 		return "pets/createOrUpdateVisitForm";
 	}
 
-	// Spring MVC calls method loadPetWithVisit(...) before processNewVisitForm is
-	// called
 	@PostMapping(OwnerRoutes.NEW_VISIT)
 	public String processNewVisitForm(@ModelAttribute Owner owner, @PathVariable int petId, @Valid Visit visit,
 			BindingResult result, RedirectAttributes redirectAttributes) {
