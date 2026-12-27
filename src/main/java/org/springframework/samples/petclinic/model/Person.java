@@ -15,7 +15,10 @@
  */
 package org.springframework.samples.petclinic.model;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Transient;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -28,30 +31,35 @@ import jakarta.validation.constraints.Size;
 @MappedSuperclass
 public class Person extends BaseEntity {
 
+	@Transient
+	private PersonName name = new PersonName(null, null);
+
+	public String fullName() {
+		return this.name.displayName();
+	}
+
+	@Access(AccessType.PROPERTY)
 	@Column(length = 30)
 	@Size(max = 30)
 	@NotBlank
-	private String firstName;
-
-	@Column(length = 30)
-	@Size(max = 30)
-	@NotBlank
-	private String lastName;
-
 	public String getFirstName() {
-		return this.firstName;
+		return this.name.firstName();
 	}
 
 	public void setFirstName(String firstName) {
-		this.firstName = firstName;
+		this.name = new PersonName(firstName, getLastName());
 	}
 
+	@Access(AccessType.PROPERTY)
+	@Column(length = 30)
+	@Size(max = 30)
+	@NotBlank
 	public String getLastName() {
-		return this.lastName;
+		return this.name.lastName();
 	}
 
 	public void setLastName(String lastName) {
-		this.lastName = lastName;
+		this.name = new PersonName(getFirstName(), lastName);
 	}
 
 }
