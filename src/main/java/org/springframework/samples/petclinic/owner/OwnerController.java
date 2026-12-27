@@ -17,8 +17,6 @@ package org.springframework.samples.petclinic.owner;
 
 import java.util.Objects;
 
-import org.springframework.data.domain.Page;
-import org.springframework.samples.petclinic.model.Pagination;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -88,30 +86,23 @@ class OwnerController {
 	@GetMapping("/owners")
 	public String processFindForm(@RequestParam(defaultValue = "1") int page, Owner owner, BindingResult result,
 			Model model, RedirectAttributes redirectAttributes) {
-		String lastName = normalizeLastName(owner.getLastName());
-		Page<Owner> ownersResults = this.owners.findByLastNameStartingWith(lastName, Pagination.requestFor(page));
-		Pagination pagination = new Pagination(page, ownersResults);
-
-		if (pagination.isOutOfRange()) {
-			return redirectToFirstPage(lastName, redirectAttributes);
+		OwnerSearchResults matches = OwnerSearchResults.find(this.owners, owner.getLastName(), page);
+		if (matches.pagination().isOutOfRange()) {
+			return redirectToFirstPage(matches.lastName(), redirectAttributes);
 		}
 
-		if (ownersResults.isEmpty()) {
+		if (matches.isEmpty()) {
 			return showNoMatches(result);
 		}
 
-		if (ownersResults.getTotalElements() == 1) {
-			return OwnerRoutes.redirectToOwner(ownersResults.iterator().next().getId());
+		if (matches.hasSingleOwner()) {
+			return OwnerRoutes.redirectToOwner(matches.singleOwnerId());
 		}
 
-		model.addAttribute("lastName", lastName);
-		model.addAttribute("pagination", pagination);
-		model.addAttribute("listOwners", ownersResults.getContent());
+		model.addAttribute("lastName", matches.lastName());
+		model.addAttribute("pagination", matches.pagination());
+		model.addAttribute("listOwners", matches.owners());
 		return "owners/ownersList";
-	}
-
-	private String normalizeLastName(String lastName) {
-		return lastName == null ? "" : lastName.strip();
 	}
 
 	private String redirectToFirstPage(String lastName, RedirectAttributes redirectAttributes) {
