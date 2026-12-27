@@ -38,21 +38,27 @@ public class PetValidator implements Validator {
 	@Override
 	public void validate(Object obj, Errors errors) {
 		Pet pet = (Pet) obj;
-		String name = pet.getName();
-		// name validation
+		validateName(pet.getName(), errors);
+		validateType(pet, errors);
+		validateBirthDate(pet, errors);
+	}
+
+	private void validateName(String name, Errors errors) {
 		if (!StringUtils.hasText(name)) {
 			errors.rejectValue("name", REQUIRED, REQUIRED);
 		}
 		else if (name.length() > MAX_NAME_LENGTH) {
-			errors.rejectValue("name", "size", "Name must be no more than 30 characters");
+			errors.rejectValue("name", "size", "Name must be no more than " + MAX_NAME_LENGTH + " characters");
 		}
+	}
 
-		// type validation
+	private void validateType(Pet pet, Errors errors) {
 		if (pet.isNew() && pet.getType() == null) {
 			errors.rejectValue("type", REQUIRED, REQUIRED);
 		}
+	}
 
-		// birth date validation
+	private void validateBirthDate(Pet pet, Errors errors) {
 		if (pet.getBirthDate() == null) {
 			errors.rejectValue("birthDate", REQUIRED, REQUIRED);
 		}
