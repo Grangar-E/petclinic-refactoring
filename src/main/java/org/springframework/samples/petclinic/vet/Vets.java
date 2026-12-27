@@ -16,28 +16,37 @@
 package org.springframework.samples.petclinic.vet;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
 /**
- * Simple domain object representing a list of veterinarians. Mostly here to be used for
- * the 'vets' {@link org.springframework.web.servlet.view.xml.MarshallingView}.
+ * Response containing the veterinarians returned by the clinic.
  *
  * @author Arjen Poutsma
  */
 @XmlRootElement
+@XmlAccessorType(XmlAccessType.NONE)
 public class Vets {
 
+	@XmlElement(name = "vetList")
 	private List<Vet> vets;
 
-	@XmlElement
+	public Vets() {
+		this.vets = new ArrayList<>();
+	}
+
+	public Vets(Collection<Vet> vets) {
+		this.vets = new ArrayList<>(vets);
+	}
+
 	public List<Vet> getVetList() {
-		if (vets == null) {
-			vets = new ArrayList<>();
-		}
-		return vets;
+		return Collections.unmodifiableList(this.vets);
 	}
 
 }
