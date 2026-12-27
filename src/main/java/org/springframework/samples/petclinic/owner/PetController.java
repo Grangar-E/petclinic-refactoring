@@ -15,15 +15,12 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import java.time.LocalDate;
 import java.util.Collection;
-import java.util.Objects;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.util.Assert;
-import org.springframework.util.StringUtils;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -104,11 +101,7 @@ class PetController {
 	public String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,
 			RedirectAttributes redirectAttributes) {
 
-		if (isNameTakenOnCreation(owner, pet)) {
-			rejectDuplicateName(result);
-		}
-
-		validateBirthDate(pet, result);
+		new PetFormValidation(owner, pet, result).validateCreation();
 
 		if (result.hasErrors()) {
 			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
@@ -134,11 +127,7 @@ class PetController {
 	public String processUpdateForm(Owner owner, @Valid Pet pet, BindingResult result,
 			RedirectAttributes redirectAttributes) {
 
-		if (isNameTakenByAnotherPet(owner, pet)) {
-			rejectDuplicateName(result);
-		}
-
-		validateBirthDate(pet, result);
+		new PetFormValidation(owner, pet, result).validateUpdate();
 
 		if (result.hasErrors()) {
 			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
@@ -172,36 +161,11 @@ class PetController {
 		this.owners.saveAndFlush(owner);
 	}
 
-	private void validateBirthDate(Pet pet, BindingResult result) {
-		LocalDate currentDate = LocalDate.now();
-		if (pet.getBirthDate() != null && pet.getBirthDate().isAfter(currentDate)) {
-			result.rejectValue("birthDate", "typeMismatch.birthDate");
-		}
-	}
-
-	private boolean isNameTakenOnCreation(Owner owner, Pet pet) {
-		String name = pet.getName();
-		return StringUtils.hasText(name) && pet.isNew() && owner.getPet(name, true) != null;
-	}
-
-	private boolean isNameTakenByAnotherPet(Owner owner, Pet pet) {
-		String name = pet.getName();
-		if (!StringUtils.hasText(name)) {
-			return false;
-		}
-		Pet existingPet = owner.getPet(name, false);
-		return existingPet != null && !Objects.equals(existingPet.getId(), pet.getId());
-	}
-
-	private void rejectDuplicateName(BindingResult result) {
-		result.rejectValue("name", "duplicate", "already exists");
-	}
-
 	private String handleSaveFailure(DataIntegrityViolationException ex, BindingResult result) {
 		if (!isDuplicatePetNameViolation(ex)) {
 			throw ex;
 		}
-		rejectDuplicateName(result);
+		PetFormValidation.rejectDuplicateName(result);
 		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
 	}
 
